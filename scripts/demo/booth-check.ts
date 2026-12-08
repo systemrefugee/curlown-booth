@@ -5,7 +5,7 @@
 //
 // Checks the iPad look (12/07): circle answers in the combos with the label's words, [처음으로] asking first, the result
 // as the iPad's label screen. W → FINE → DENSE → LONG gives W13; 출력하기 in dry run shows a 632 × 1015 bitmap whose
-// corner is white (offset applied), with the per-print number stamped; the print switch is off.
+// corner is white (offset applied), with the per-print number stamped.
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { ACTIVE_PROFILE, PROFILES } from '../../src/booth/print/settings.ts'
@@ -134,9 +134,12 @@ const portrait = page.getByTestId('orientation-portrait')
 const landscape = page.getByTestId('orientation-landscape')
 if ((await portrait.getAttribute('data-selected')) !== 'true') fail('세로 is not the default orientation')
 await landscape.click()
+page.once('dialog', (d) => d.accept())
+await page.getByTestId('print-enabled').click()
 await page.reload()
 await openStaff()
 if ((await landscape.getAttribute('data-selected')) !== 'true') fail('가로 was not remembered after a reload')
+if ((await page.getByTestId('print-enabled').getAttribute('aria-checked')) !== 'true') fail('출력 허용 was not remembered after a reload')
 
 await browser.close()
-console.log(`booth check passed (bitmap ${info.w}×${info.h}, number ink ${info.ink} px, print switch off)`)
+console.log(`booth check passed (bitmap ${info.w}×${info.h}, number ink ${info.ink} px, print switch off by default)`)

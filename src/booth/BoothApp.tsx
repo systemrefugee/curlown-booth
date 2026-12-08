@@ -27,6 +27,7 @@ const [readLog, writeLog] = store<LogEntry[]>('booth.log', [])
 const [readTransport, writeTransport] = store<Transport>('booth.transport', 'usb')
 // the fallback is public/booth.webmanifest's orientation: keep the two equal
 const [readOrientation, writeOrientation] = store<Orientation>('booth.orientation', 'portrait')
+const [readPrintEnabled, writePrintEnabled] = store('booth.printEnabled', false)
 
 // USB (Web Serial) or Bluetooth (Web Bluetooth), chosen in the staff panel and remembered on this device
 const niimbot = createSwitchableClient(
@@ -60,7 +61,7 @@ const answeredOn = (s: Screen) => (isQuiz(s) ? QUIZ_SCREENS.indexOf(s) : 4)
 export function BoothApp() {
   const [state, dispatch] = useReducer(boothReducer, Date.now(), initialBooth)
   const [staffOpen, setStaffOpen] = useState(false)
-  const [printEnabled, setPrintEnabled] = useState(false) // never persisted: every reload starts in dry run
+  const [printEnabled, setPrintEnabled] = useState(readPrintEnabled)
   const [log, setLog] = useState<LogEntry[]>(readLog)
   const [lastBitmap, setLastBitmap] = useState<Bitmap | null>(null)
   const [orientation, setOrientation] = useState<Orientation>(readOrientation)
@@ -184,7 +185,7 @@ export function BoothApp() {
           printer={printer}
           connection={niimbot}
           printEnabled={printEnabled}
-          onPrintEnabled={setPrintEnabled}
+          onPrintEnabled={(on) => { writePrintEnabled(on); setPrintEnabled(on) }}
           orientation={orientation}
           orientationApplied={orientationApplied}
           onOrientation={(o) => { writeOrientation(o); setOrientation(o) }}
