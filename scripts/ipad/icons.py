@@ -1,7 +1,7 @@
 """Render the home-screen icons (cream symbol on burgundy) from the designer's BI file.
 
 Reads the 'symbol-default' artboard of symbol_261126_1.ai, crops to the symbol (above the DEFAULT caption)
-and writes src/ipad/public/icon-180.png and icon-512.png. Needs Ghostscript (gs).
+and writes the iPad app's icons and the booth app's (ICON_SIZES_BY_DIR). Needs Ghostscript (gs).
 
   npm run ipad:icons            (uv run --with pillow --with pypdf --with zstandard python -I scripts/ipad/icons.py [path.ai])
 """
@@ -19,10 +19,12 @@ from PIL import Image  # noqa: E402
 
 from ai_artboards import artboard_page  # noqa: E402
 
+REPO = HERE.parent.parent
 # BI정리/ as the other extract scripts find it: CURLOWN_BI, else four folders above the repo.
-BI = os.environ.get("CURLOWN_BI") or os.path.normpath(HERE.parent.parent / "../../../../BI정리")
+BI = os.environ.get("CURLOWN_BI") or os.path.normpath(REPO / "../../../../BI정리")
 DEFAULT_AI = os.path.join(BI, "symbol_261126_1.ai")
-OUT = HERE.parent.parent / "src" / "ipad" / "public"
+# the sizes each folder's web app manifest lists: src/ipad/public/manifest.webmanifest, public/booth.webmanifest
+ICON_SIZES_BY_DIR = {REPO / "src" / "ipad" / "public": (180, 512), REPO / "public": (192, 512)}
 BURGUNDY, CREAM = (0x4F, 0x0C, 0x28), (0xFF, 0xFE, 0xE3)
 CAPTION_Y = 1120  # px at 150 dpi: the caption starts below this line
 FILL = 0.58  # symbol's longest side as a share of the icon
@@ -41,13 +43,14 @@ def main():
         im = Image.open(png).convert("RGBA")
     alpha = im.split()[3].crop((0, 0, im.width, int(CAPTION_Y * im.width / 1443)))
     sym = alpha.crop(alpha.point(lambda v: 255 if v > 8 else 0).getbbox())
-    for size in (180, 512):
-        k = size * FILL / max(sym.size)
-        a = sym.resize((round(sym.width * k), round(sym.height * k)), Image.LANCZOS)
-        bg = Image.new("RGB", (size, size), BURGUNDY)
-        bg.paste(Image.new("RGB", a.size, CREAM), ((size - a.width) // 2, (size - a.height) // 2), a)
-        bg.save(OUT / f"icon-{size}.png")
-        print(f"wrote icon-{size}.png")
+    for out_dir, sizes in ICON_SIZES_BY_DIR.items():
+        for size in sizes:
+            k = size * FILL / max(sym.size)
+            a = sym.resize((round(sym.width * k), round(sym.height * k)), Image.LANCZOS)
+            bg = Image.new("RGB", (size, size), BURGUNDY)
+            bg.paste(Image.new("RGB", a.size, CREAM), ((size - a.width) // 2, (size - a.height) // 2), a)
+            bg.save(out_dir / f"icon-{size}.png")
+            print(f"wrote {out_dir.relative_to(REPO)}/icon-{size}.png")
 
 
 main()

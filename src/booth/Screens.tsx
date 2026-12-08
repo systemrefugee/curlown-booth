@@ -1,8 +1,7 @@
 // The booth's screens in the iPad demo's look (docs/superpowers/specs/2026-12-07-booth-redesign.md): its colours, type,
-// squircles, buttons, circle combos, art and strand, taken from src/ipad as they are. The Galaxy Tab S8 is 800 CSS px
-// wide (about 1180 tall under Chrome's bar, 1280 without), and a CSS px there is within 4 % of the iPad's, so the
-// iPad's sizes are kept.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+// squircles, buttons, circle combos, art and strand, taken from src/ipad as they are. A CSS px on the Galaxy Tab S8 is
+// within 4 % of the iPad's, so the iPad's sizes are kept.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Icon, NavIcon, Pattern, Silhouette, SmallSymbol, Wordmark } from '../ipad/art/Art.tsx'
 import { Slash, Styrene, Triad } from '../ipad/art/Styrene.tsx'
 import { LABEL_HEAD } from '../ipad/art/phrases.ts'
@@ -163,6 +162,27 @@ function Choice({ c, dim, onPress }: { c: BoothChoice; dim: boolean; onPress(cir
   )
 }
 
+/** The scale, at most 1, at which `content`'s height fits `room`'s height less its vertical padding. */
+function useShrinkToFit(room: RefObject<HTMLElement | null>, content: RefObject<HTMLElement | null>) {
+  const [scale, setScale] = useState(1)
+  useLayoutEffect(() => {
+    const roomEl = room.current
+    const contentEl = content.current
+    if (!roomEl || !contentEl) return
+    const fit = () => {
+      const { paddingTop, paddingBottom } = getComputedStyle(roomEl)
+      const freeHeight = roomEl.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)
+      setScale(Math.min(1, freeHeight / contentEl.offsetHeight))
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(roomEl)
+    observer.observe(contentEl)
+    return () => observer.disconnect()
+  }, [room, content])
+  return scale
+}
+
 /**
  * One question. It slides in from the side it comes from (the iPad's tab slide, shorter); a pick gives its circle the
  * mood circles' 띠용 (pressed in, a bounce), dims the others, and the question slides out as the next comes in.
@@ -182,6 +202,9 @@ export function Question({
 }) {
   const q = QUIZ[screen]
   const body = useRef<HTMLDivElement>(null)
+  const choicesRoom = useRef<HTMLDivElement>(null)
+  const choicesBox = useRef<HTMLDivElement>(null)
+  const choicesScale = useShrinkToFit(choicesRoom, choicesBox)
   const [picked, setPicked] = useState<number | null>(null)
   const busy = useRef(false)
 
@@ -230,8 +253,8 @@ export function Question({
         {q.helper && <p className="mt-[18px] text-sub font-medium leading-[1.5] break-keep">{q.helper}</p>}
         {/* the answers in the middle of the room the question leaves (a little high, the optical centre), so one row
             and two rows both sit well; the question itself stays put from screen to screen */}
-        <div className="flex min-h-0 flex-1 items-center justify-center pb-[48px] pt-object">
-          <div className="flex flex-wrap justify-center gap-x-[8px] gap-y-[40px]" data-testid="choices">
+        <div ref={choicesRoom} className="flex min-h-0 flex-1 items-center justify-center pb-[48px] pt-object">
+          <div ref={choicesBox} className="flex flex-wrap justify-center gap-x-[8px] gap-y-[40px]" style={{ transform: `scale(${choicesScale})` }} data-testid="choices">
             {q.choices.map((c, i) => (
               <Choice key={String(c.value)} c={c} dim={picked !== null && picked !== i} onPress={(el) => pick(i, el)} />
             ))}

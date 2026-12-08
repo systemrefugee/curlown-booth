@@ -1,8 +1,8 @@
-// Staff panel: printer connection, the print-allow switch (off by default), the last bitmap, the log.
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Bitmap } from './print/bitmap'
 import { PRINT, PROFILES, ACTIVE_PROFILE } from './print/settings'
 import { TRANSPORT_LABEL, type Transport } from './print/transport'
+import { ORIENTATION_LABEL, ORIENTATIONS, type Orientation } from './orientation'
 import { Chip } from '../ipad/screens/Chip.tsx'
 import { CheckMark } from '../ipad/ui/Own.tsx'
 import { Squircle } from '../ipad/ui/Squircle.tsx'
@@ -14,13 +14,16 @@ interface Props {
   connection: { transport(): Transport; setTransport(t: Transport): Promise<void>; available(t: Transport): boolean }
   printEnabled: boolean
   onPrintEnabled(v: boolean): void
+  orientation: Orientation
+  orientationApplied: boolean
+  onOrientation(o: Orientation): void
   lastBitmap: Bitmap | null
   log: LogEntry[]
   onClose(): void
   renderBitmap(b: Bitmap): ReactNode
 }
 
-export function Staff({ printer, connection, printEnabled, onPrintEnabled, lastBitmap, log, onClose, renderBitmap }: Props) {
+export function Staff({ printer, connection, printEnabled, onPrintEnabled, orientation, orientationApplied, onOrientation, lastBitmap, log, onClose, renderBitmap }: Props) {
   const [connected, setConnected] = useState(printer.isConnected())
   const [connecting, setConnecting] = useState(false)
   const [transport, setTransport] = useState<Transport>(connection.transport())
@@ -117,6 +120,18 @@ export function Staff({ printer, connection, printEnabled, onPrintEnabled, lastB
           <p className="text-caption">
             {PRINT.printTask} · density {PRINT.density} · speed {PRINT.speed} · label type {PRINT.labelType} · threshold {PRINT.threshold} · {p.width}×{p.height} · offset {p.offset.x}/{p.offset.y} inner · {PRINT.direction}
           </p>
+        </section>
+
+        <section className="mt-section">
+          <h3 id="orientation-heading" className="text-heading font-semibold">화면 방향</h3>
+          <div className="mt-object flex gap-4" role="group" aria-labelledby="orientation-heading">
+            {ORIENTATIONS.map((o) => (
+              <Chip key={o} selected={orientation === o} small className="flex-1" onPress={() => onOrientation(o)} data-testid={`orientation-${o}`}>
+                {ORIENTATION_LABEL[o]}
+              </Chip>
+            ))}
+          </div>
+          {!orientationApplied && <p className="mt-4 text-caption">이 화면에서는 방향 설정이 적용되지 않아요. 홈 화면에 설치한 앱에서만 돼요.</p>}
         </section>
 
         <section className="mt-section">

@@ -1,5 +1,4 @@
-// Dry-run walk through the booth page in Chromium, at the Galaxy Tab S8's width (800 CSS px; 1180 tall under Chrome's
-// bar). Never connects to or prints on a printer.
+// Dry-run walk through the booth page in Chromium. Never connects to or prints on a printer.
 //
 //   npx vite --port 5291 --strictPort      (or npm run dev, then pass its URL)
 //   npm run booth:check [url]              → screens/booth-*.png
@@ -13,10 +12,14 @@ import { ACTIVE_PROFILE, PROFILES } from '../../src/booth/print/settings.ts'
 
 const URL = process.argv[2] ?? 'http://localhost:5291/booth.html'
 const fail = (msg: string) => { console.error(`booth check FAILED: ${msg}`); process.exit(1) }
+const TAB_S8_PORTRAIT_IN_CHROME = { width: 800, height: 1180 }
+const TAB_S8_PORTRAIT_FULLSCREEN = { width: 800, height: 1280 }
+const TAB_S8_LANDSCAPE_FULLSCREEN = { width: 1280, height: 800 }
+const PORTRAIT_TOO_SHORT_FOR_FULL_SIZE_ANSWERS = { width: 800, height: 1000 }
 
 mkdirSync('screens', { recursive: true })
 const browser = await chromium.launch()
-const page = await browser.newPage({ viewport: { width: 800, height: 1180 } })
+const page = await browser.newPage({ viewport: TAB_S8_PORTRAIT_IN_CHROME })
 page.on('pageerror', (e) => fail(`page error: ${e.message}`))
 await page.goto(URL)
 
@@ -33,6 +36,27 @@ await page.getByTestId('home').click()
 await page.getByTestId('home-prompt').waitFor()
 await page.getByTestId('home-no').click()
 if (!(await page.getByTestId('screen-curl').isVisible())) fail('아니요 left the question')
+for (const [viewportName, size] of Object.entries({ TAB_S8_PORTRAIT_FULLSCREEN, PORTRAIT_TOO_SHORT_FOR_FULL_SIZE_ANSWERS, TAB_S8_LANDSCAPE_FULLSCREEN })) {
+  await page.setViewportSize(size)
+  await page.waitForTimeout(200)
+  const { textBottom, choicesTop, choicesBottom, homeTop } = await page.evaluate(() => {
+    const text = [...document.querySelectorAll('[data-testid="screen-curl"] > h1, [data-testid="screen-curl"] > p')]
+    const choices = document.querySelector('[data-testid="choices"]')!.getBoundingClientRect()
+    return {
+      textBottom: Math.max(...text.map((e) => e.getBoundingClientRect().bottom)),
+      choicesTop: choices.top,
+      choicesBottom: choices.bottom,
+      homeTop: document.querySelector('[data-testid="home"]')!.getBoundingClientRect().top,
+    }
+  })
+  if (!Number.isFinite(textBottom)) fail('the curl question text is missing')
+  if (choicesTop < textBottom) fail(`${viewportName}: the curl answers cover the question (${Math.round(textBottom - choicesTop)} px)`)
+  if (choicesBottom > homeTop) fail(`${viewportName}: the curl answers run under 처음으로 (${Math.round(choicesBottom - homeTop)} px)`)
+}
+await page.setViewportSize(TAB_S8_PORTRAIT_IN_CHROME)
+await page.waitForTimeout(200)
+const choicesScale = await page.getByTestId('choices').evaluate((e) => e.getBoundingClientRect().height / (e as HTMLElement).offsetHeight)
+if (Math.abs(choicesScale - 1) > 0.01) fail(`the curl answers shrink to ${choicesScale.toFixed(2)} at TAB_S8_PORTRAIT_IN_CHROME, where they fit`)
 await page.screenshot({ path: 'screens/booth-curl.png' })
 
 const answer = async (choice: string, next: string) => {
@@ -79,13 +103,15 @@ await page.getByTestId('home').click()
 await page.getByTestId('screen-idle').waitFor()
 if (await page.getByTestId('home-prompt').count()) fail('처음으로 asked after printing')
 
-const mark = page.getByTestId('wordmark')
-const box = (await mark.boundingBox())!
-await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-await page.mouse.down()
-await page.waitForTimeout(3200)
-await page.mouse.up()
-await page.getByRole('dialog', { name: '직원 화면' }).waitFor()
+async function openStaff() {
+  const box = (await page.getByTestId('wordmark').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(3200)
+  await page.mouse.up()
+  await page.getByRole('dialog', { name: '직원 화면' }).waitFor()
+}
+await openStaff()
 if (await page.getByTestId('screen-curl').count()) fail('the staff hold started the quiz')
 if ((await page.getByTestId('print-enabled').getAttribute('aria-checked')) !== 'false') fail('print switch is on')
 const usb = page.getByTestId('transport-usb')
@@ -103,6 +129,14 @@ if (!(await bt.evaluate((e) => e.className.includes('pointer-events-none')))) {
 }
 console.log(btNote)
 await page.screenshot({ path: 'screens/booth-staff.png', fullPage: true })
+
+const portrait = page.getByTestId('orientation-portrait')
+const landscape = page.getByTestId('orientation-landscape')
+if ((await portrait.getAttribute('data-selected')) !== 'true') fail('세로 is not the default orientation')
+await landscape.click()
+await page.reload()
+await openStaff()
+if ((await landscape.getAttribute('data-selected')) !== 'true') fail('가로 was not remembered after a reload')
 
 await browser.close()
 console.log(`booth check passed (bitmap ${info.w}×${info.h}, number ink ${info.ink} px, print switch off)`)

@@ -10,6 +10,7 @@ import { bitmapToCanvas, canvasEncode, createNiimbotClient, loadBitmapFromUrl, l
 import { createSwitchableClient, type Transport } from './print/transport'
 import type { Bitmap } from './print/bitmap'
 import { Staff, type LogEntry } from './Staff'
+import { lockOrientation, type Orientation } from './orientation'
 import { isQuiz, QUIZ_SCREENS } from './choices'
 import { BottomBar, Done, Idle, ProgressStrand, Question, Result } from './Screens'
 import { Popup } from '../ipad/ui/Popup.tsx'
@@ -24,6 +25,8 @@ function store<T>(key: string, fallback: T): [() => T, (v: T) => void] {
 const [readSerial, writeSerial] = store('booth.serial', 0)
 const [readLog, writeLog] = store<LogEntry[]>('booth.log', [])
 const [readTransport, writeTransport] = store<Transport>('booth.transport', 'usb')
+// the fallback is public/booth.webmanifest's orientation: keep the two equal
+const [readOrientation, writeOrientation] = store<Orientation>('booth.orientation', 'portrait')
 
 // USB (Web Serial) or Bluetooth (Web Bluetooth), chosen in the staff panel and remembered on this device
 const niimbot = createSwitchableClient(
@@ -60,6 +63,8 @@ export function BoothApp() {
   const [printEnabled, setPrintEnabled] = useState(false) // never persisted: every reload starts in dry run
   const [log, setLog] = useState<LogEntry[]>(readLog)
   const [lastBitmap, setLastBitmap] = useState<Bitmap | null>(null)
+  const [orientation, setOrientation] = useState<Orientation>(readOrientation)
+  const [orientationApplied, setOrientationApplied] = useState(true)
   // [처음으로] asks first, as on the iPad (its Popup); the 2-minute timeout never asks
   const [homeAsk, setHomeAsk] = useState(false)
   // which side the next question comes in from
@@ -71,6 +76,15 @@ export function BoothApp() {
     niimbot.reconnect?.().catch(() => false)
     return () => clearInterval(id)
   }, [])
+  // the browser refuses a hidden page's lock
+  useEffect(() => {
+    const applyWhenVisible = () => {
+      if (document.visibilityState === 'visible') lockOrientation(orientation).then(setOrientationApplied)
+    }
+    applyWhenVisible()
+    document.addEventListener('visibilitychange', applyWhenVisible)
+    return () => document.removeEventListener('visibilitychange', applyWhenVisible)
+  }, [orientation])
   // back at idle (the timeout), nothing is left asking
   useEffect(() => {
     if (state.screen === 'idle') setHomeAsk(false)
@@ -171,6 +185,9 @@ export function BoothApp() {
           connection={niimbot}
           printEnabled={printEnabled}
           onPrintEnabled={setPrintEnabled}
+          orientation={orientation}
+          orientationApplied={orientationApplied}
+          onOrientation={(o) => { writeOrientation(o); setOrientation(o) }}
           lastBitmap={lastBitmap}
           log={log}
           onClose={() => setStaffOpen(false)}
