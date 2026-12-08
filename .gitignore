@@ -1,0 +1,21 @@
+node_modules
+dist
+.DS_Store
+*.log
+
+# Presentation recordings (npm run demo-video)
+/demo-video/
+
+# Screen captures (npm run screens)
+/screens/
+
+# Styrene A trial (Commercial Type): OK for this student project, but served locally only, never committed
+/public/fonts/styrene-a/
+
+# Label generator review output (overlays, contact sheet)
+/scripts/labels/out/
+__pycache__/
+
+# iPad demo build and headless check output
+/dist-ipad/
+/scripts/ipad/out/

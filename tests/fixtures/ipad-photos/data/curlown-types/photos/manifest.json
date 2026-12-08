@@ -1,0 +1,7 @@
+{
+  "p-ok": {"name": "OK product", "brand": "B", "page_url": "", "image_url": "", "status": "ok", "note": ""},
+  "p-both": {"name": "Both", "brand": "B", "page_url": "", "image_url": "", "status": "ok", "note": ""},
+  "p-manual": {"name": "Manual only", "brand": "B", "page_url": "", "image_url": "", "status": "no_source", "note": ""},
+  "p-none": {"name": "No photo", "brand": "B", "page_url": "", "image_url": "", "status": "no_clean_photo", "note": ""},
+  "p-stray": {"name": "Stray cutout", "brand": "B", "page_url": "", "image_url": "", "status": "failed", "note": ""}
+}

@@ -1,0 +1,31 @@
+{
+  "categories": { "wash": "세정", "condition": "컨디셔너·트리트먼트", "leavein": "리브인", "style": "스타일러", "oil": "오일·버터" },
+  "stamps": {
+    "BAL:P": { "label": "단백질 부족", "w": { "protein": 0.8 } },
+    "HP:O": { "label": "시술 있음", "w": { "protein": 0.5 } }
+  },
+  "feature_why": { "protein": "가수분해 단백질이 들어 있는 제품이에요" },
+  "types": {
+    "C22": {
+      "picks": {
+        "wash": [{ "id": "w1", "base": 1.0, "why": "순하게 씻겨요" }],
+        "style": [
+          { "id": "a", "base": 2.0, "why": "why a" },
+          { "id": "b", "base": 1.9, "why": "why b" },
+          { "id": "c", "base": 1.8, "why": "why c" },
+          { "id": "d", "base": 1.0, "why": "why d" }
+        ]
+      },
+      "dropped": { "oil": "label rule" }
+    },
+    "C23": { "picks": { "leavein": [{ "id": "e", "base": 1.0, "why": "why e" }] } }
+  },
+  "products": {
+    "e": { "name": "E", "brand": "B", "texture": "cream", "cat": "leavein", "tags": {}, "f": { "protein": 0.25 } },
+    "w1": { "name": "W1", "brand": "B", "texture": "liquid", "cat": "wash", "tags": {}, "f": {} },
+    "a": { "name": "A", "brand": "B", "texture": "gel", "cat": "style", "tags": { "hold": "high" }, "f": {} },
+    "b": { "name": "B", "brand": "B", "texture": "gel", "cat": "style", "tags": {}, "f": {} },
+    "c": { "name": "C", "brand": "B", "texture": "cream", "cat": "style", "tags": {}, "f": {} },
+    "d": { "name": "D", "brand": "B", "texture": "cream", "cat": "style", "tags": {}, "f": { "protein": 1 }, "flag": "caution" }
+  }
+}

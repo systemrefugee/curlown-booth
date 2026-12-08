@@ -1,0 +1,7 @@
+{"categories":{},"stamps":{},"feature_why":{},"types":{"C22":{"picks":{"style":["p-ok","p-both","p-manual","p-none","p-stray"]}}},
+"products":{
+"p-ok":{"name":"OK product","brand":"B","texture":"x","cat":"style","tags":{},"f":{}},
+"p-both":{"name":"Both","brand":"B","texture":"x","cat":"style","tags":{},"f":{}},
+"p-manual":{"name":"Manual only","brand":"B","texture":"x","cat":"style","tags":{},"f":{}},
+"p-none":{"name":"No photo","brand":"B","texture":"x","cat":"style","tags":{},"f":{}},
+"p-stray":{"name":"Stray cutout","brand":"B","texture":"x","cat":"style","tags":{},"f":{}}}}

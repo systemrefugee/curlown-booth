@@ -1,0 +1,14 @@
+{
+  "name": "컬로운",
+  "short_name": "컬로운",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#4F0C28",
+  "theme_color": "#4F0C28",
+  "icons": [
+    { "src": "./icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
