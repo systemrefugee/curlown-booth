@@ -1,0 +1,14 @@
+{
+  "name": "컬로운 부스",
+  "short_name": "컬로운 부스",
+  "start_url": "./booth.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#4F0C28",
+  "theme_color": "#4F0C28",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
