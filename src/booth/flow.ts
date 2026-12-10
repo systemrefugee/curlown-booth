@@ -23,7 +23,7 @@ export type BoothAction =
   | { type: 'RESET'; now: number }
 
 export const IDLE_MS = 120000 // safety net; visitors restart with 처음으로
-/** Safety net: leave the printing screen if no result arrives (the printer itself times out sooner, at PRINT_TIMEOUT_MS). */
+/** Safety net: leave the printing screen if no result arrives (the printer itself times out at 20 s). */
 export const PRINTING_CEILING_MS = 90000
 
 const EMPTY: BoothAnswers = { curl: null, thickness: null, density: null, length: null }

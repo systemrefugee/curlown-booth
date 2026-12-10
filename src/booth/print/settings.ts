@@ -28,7 +28,7 @@ export const PRINT = {
   direction: 'top',
 } as const
 
-export const PRINT_TIMEOUT_MS = 30000
+export const PRINT_TIMEOUT_MS = 20000
 
 /**
  * Where the labels become black and white (scripts/labels). The label files are already 1-bit, so PRINT.threshold
