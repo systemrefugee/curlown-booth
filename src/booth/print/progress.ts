@@ -1,30 +1,46 @@
-// Whole-print progress from two stages, the image sent and the label on paper, each weighted by how long it took last time.
+// Whole-print progress from three stages, each weighted by how long it took last time.
 
-export type PrintStage = 'send' | 'paper'
+export const PRINT_STAGES = ['calibrate', 'send', 'paper'] as const
+export type PrintStage = (typeof PRINT_STAGES)[number]
 export type StageMs = Record<PrintStage, number>
-export interface StageProgress { stage: PrintStage; fraction: number }
+export interface StageProgress { stage: PrintStage; fraction: number; failure?: string }
 
-// send: ~540 image packets per label × niimbluelib's 10 ms spacing; paper: the rest of the on-screen ~7 s (a guess)
-export const FIRST_PRINT_STAGE_MS: StageMs = { send: 5500, paper: 1500 }
+// send: ~540 image packets per label × niimbluelib's 10 ms spacing; calibrate and paper: guesses
+export const FIRST_PRINT_STAGE_MS: StageMs = { calibrate: 3000, send: 5500, paper: 1500 }
+
+// time alone never fills calibration's share past this
+const CALIBRATE_FILL_CAP = 0.9
 
 export function createJobProgress(lastStageMs: StageMs, now: () => number) {
   const startedAt: Partial<Record<PrintStage, number>> = {}
-  let lastPaperAt = 0
+  let latest: StageProgress | undefined
+  let lastReportAt = 0
   let shown = 0
+  const msOf = (stages: readonly PrintStage[]) => stages.reduce((sum, s) => sum + lastStageMs[s], 0)
+  const totalMs = msOf(PRINT_STAGES)
+
   return {
+    report(p: StageProgress) {
+      lastReportAt = now()
+      startedAt[p.stage] ??= lastReportAt
+      latest = p
+    },
     /** The whole job's share done, 0–1; it never goes back. */
-    report({ stage, fraction }: StageProgress): number {
-      const at = now()
-      startedAt[stage] ??= at
-      if (stage === 'paper') lastPaperAt = at
-      const before = stage === 'paper' ? lastStageMs.send : 0
-      shown = Math.max(shown, (before + lastStageMs[stage] * fraction) / (lastStageMs.send + lastStageMs.paper))
+    shareDone(): number {
+      if (!latest) return shown
+      const { stage } = latest
+      let fraction = latest.fraction
+      if (stage === 'calibrate' && fraction < 1)
+        fraction = Math.max(fraction, Math.min(CALIBRATE_FILL_CAP, (now() - startedAt.calibrate!) / lastStageMs.calibrate))
+      const msBefore = msOf(PRINT_STAGES.slice(0, PRINT_STAGES.indexOf(stage)))
+      shown = Math.max(shown, (msBefore + lastStageMs[stage] * fraction) / totalMs)
       return shown
     },
-    /** How long each stage took in this job; undefined unless both stages reported. */
+    /** How long each stage took in this job; undefined unless every stage reported. */
     stageMs(): StageMs | undefined {
-      if (startedAt.send === undefined || startedAt.paper === undefined) return undefined
-      return { send: startedAt.paper - startedAt.send, paper: lastPaperAt - startedAt.paper }
+      const { calibrate, send, paper } = startedAt
+      if (calibrate === undefined || send === undefined || paper === undefined) return undefined
+      return { calibrate: send - calibrate, send: paper - send, paper: lastReportAt - paper }
     },
   }
 }

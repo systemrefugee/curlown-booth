@@ -25,7 +25,7 @@
 
 1. Visitor taps 출력하기 while the printer is not connected → result screen stays, shows the code large and "결과지가 잠시 쉬고 있어요", no hang (Task 4 test `printLabel returns not-connected`).
 2. Double tap on 출력하기 → exactly one job (Task 4 test `second call while busy returns busy`).
-3. Printer goes to sleep mid-job → job ends with `timeout` after 20 s and the booth recovers (Task 4 test with a never-resolving fake, timeout injected as 50 ms).
+3. Printer goes to sleep mid-job → job ends with `timeout` after `PRINT_TIMEOUT_MS` and the booth recovers (Task 4 test with a never-resolving fake, timeout injected as 50 ms).
 4. A result whose silhouette is not drawn yet (W short, ?, straight) → a label still exists and prints (Task 3 check: 90 files; template falls back to a placeholder frame).
 5. Visitor walks away mid-quiz or on the result → back to the start after 30 s, but never during printing (Task 5 test on the reducer `TICK`).
 
@@ -86,7 +86,7 @@ test('unknown and straight show ?', () => {
 **Interfaces:**
 - Produces:
   - `interface LabelProfile { id: string; width: number; height: number; offset: { x: number; y: number } }` and `const PROFILES: Record<string, LabelProfile>` with `'54x86': { width: 632, height: 1015, offset: { x: -30, y: -20 } }`, `const ACTIVE_PROFILE = '54x86'`
-  - `const PRINT = { printTask: 'D110M_V4', density: 3, speed: 0, labelType: 2, totalPages: 1, threshold: 110, direction: 'top' } as const`, `const PRINT_TIMEOUT_MS = 20000`
+  - `const PRINT = { printTask: 'D110M_V4', density: 3, speed: 0, labelType: 2, totalPages: 1, threshold: 110, direction: 'top' } as const`, `const PRINT_TIMEOUT_MS`
   - `interface Bitmap { width: number; height: number; data: Uint8ClampedArray }` (RGBA)
   - `threshold(src: Bitmap, level: number): Bitmap` — alpha flattened onto white first, then luminance `< level` → black (0,0,0,255) else white
   - `shiftInner(src: Bitmap, dx: number, dy: number): Bitmap` — same size, white fill, pixel (x, y) moves to (x + dx, y + dy), pixels moved outside are dropped
@@ -148,7 +148,7 @@ test('prepare uses the 54x86 profile offset', () => {
 - Consumes: `prepare`, `PRINT`, `PRINT_TIMEOUT_MS`, `PROFILES`, `ACTIVE_PROFILE`, `Bitmap` (Task 2); `labelUrl` (Task 1)
 - Produces:
   - `interface PrinterDeps { loadBitmap(url: string): Promise<Bitmap>; client: PrintClient; encode(b: Bitmap): unknown; timeoutMs?: number }`
-  - `interface PrintClient { isConnected(): boolean; connect(): Promise<void>; print(encoded: unknown, opts: typeof PRINT): Promise<void> }` — the real one wraps niimbluelib: `NiimbotSerialClient`, `navigator.serial.getPorts()` → `connect({ authorizedPort })` else `connect()`; `print` = `stopHeartbeat` → `newPrintTask(PRINT.printTask, { totalPages, density, speed, labelType, pageColor: PageColorType.SingleColor, statusPollIntervalMs: 100, statusTimeoutMs: 8000 })` → `printInit` → `printPage(encoded, 1)` → `waitForPageFinished` → `waitForFinished` → `finally printEnd`, `startHeartbeat`
+  - `interface PrintClient { isConnected(): boolean; connect(): Promise<void>; print(encoded: unknown, opts: typeof PRINT): Promise<void> }` — the real one wraps niimbluelib: `NiimbotSerialClient`, `navigator.serial.getPorts()` → `connect({ authorizedPort })` else `connect()`; `print` runs `newPrintTask(PRINT.printTask, { totalPages, density, speed, labelType, pageColor: PageColorType.SingleColor, statusPollIntervalMs: 100, statusTimeoutMs: 8000 })` through `runPrintTask` (`src/booth/print/sequence.ts`)
   - `type PrintResult = { kind: 'printed' } | { kind: 'dry'; bitmap: Bitmap } | { kind: 'error'; reason: 'not-connected' | 'timeout' | 'failed'; message?: string } | { kind: 'busy' }`
   - `createPrinter(deps: PrinterDeps): { printLabel(key: string, enabled: boolean): Promise<PrintResult>; connect(): Promise<void>; isConnected(): boolean }`
   - `createNiimbotClient(): PrintClient` and `canvasEncode(b: Bitmap): unknown` (browser only: `ImageData` on a canvas → `ImageEncoder.encodeCanvas(canvas, PageColorType.SingleColor, 'top')`)

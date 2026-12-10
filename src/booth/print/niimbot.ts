@@ -1,9 +1,5 @@
 // Browser-only adapters: the NIIMBOT client over USB (Web Serial) or Bluetooth (Web Bluetooth), canvas
 // encoding, and image loading. Printing by niimbluelib (MIT) · MultiMote — https://github.com/MultiMote/niimbluelib
-//
-// Call sequence mirrors NiimBlue's PrintPreview and the library example: stop heartbeat → newPrintTask
-// → printInit → printPage → waitForPageFinished → waitForFinished → printEnd (D110M_V4 adds the B21 Pro
-// workarounds) → start heartbeat. It is the same over both connections.
 
 import {
   ImageEncoder,
@@ -29,6 +25,20 @@ export function transportAvailable(t: Transport): boolean {
   return t === 'usb' ? 'serial' in navigator : 'bluetooth' in navigator
 }
 
+// unmeasured: the printer may answer only after it has fed the paper
+const CALIBRATE_TIMEOUT_MS = 10000
+
+async function calibrateLabelPosition(client: NiimbotAbstractClient, onProgress?: (p: StageProgress) => void) {
+  onProgress?.({ stage: 'calibrate', fraction: 0 })
+  client.protocol.setPacketTimeout(CALIBRATE_TIMEOUT_MS)
+  try {
+    if (!(await client.protocol.labelPositioningCalibration(1))) throw new Error('refused')
+  } finally {
+    client.protocol.setDefaultPacketTimeout()
+  }
+  onProgress?.({ stage: 'calibrate', fraction: 1 })
+}
+
 async function printWith(client: NiimbotAbstractClient, encoded: unknown, o: typeof PRINT, onProgress?: (p: StageProgress) => void) {
   const task = client.protocol.newPrintTask(o.printTask as PrintTaskName, {
     totalPages: o.totalPages,
@@ -44,7 +54,13 @@ async function printWith(client: NiimbotAbstractClient, encoded: unknown, o: typ
   client.on('printpacketprogress', reportSent)
   client.on('printprogress', reportPaper)
   try {
-    await runPrintTask(task as unknown as TaskLike, client, encoded)
+    await runPrintTask(
+      task as unknown as TaskLike,
+      client,
+      encoded,
+      () => calibrateLabelPosition(client, onProgress),
+      (e) => onProgress?.({ stage: 'calibrate', fraction: 1, failure: e instanceof Error ? e.message : String(e) }),
+    )
   } finally {
     client.off('printpacketprogress', reportSent)
     client.off('printprogress', reportPaper)

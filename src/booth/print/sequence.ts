@@ -1,6 +1,6 @@
 // The niimbluelib print sequence, kept free of the library so it can be tested. Order mirrors NiimBlue's
-// PrintPreview: stop heartbeat → printInit → printPage → waitForPageFinished → waitForFinished → printEnd
-// → restart heartbeat. The first failure is the one reported; printEnd always runs.
+// PrintPreview, with a label-position calibration first: a visitor's pull shifts the roll. The first failure is the one
+// reported; printEnd always runs.
 
 export interface TaskLike {
   printInit(): Promise<unknown>
@@ -16,8 +16,16 @@ export interface HeartbeatLike {
   isConnected(): boolean
 }
 
-export async function runPrintTask(task: TaskLike, client: HeartbeatLike, encoded: unknown): Promise<void> {
+export async function runPrintTask(
+  task: TaskLike,
+  client: HeartbeatLike,
+  encoded: unknown,
+  calibrateLabelPosition: () => Promise<unknown>,
+  onCalibrationFailed: (e: unknown) => void,
+): Promise<void> {
   client.stopHeartbeat()
+  // a failed calibration still prints, perhaps off-position
+  await calibrateLabelPosition().catch(onCalibrationFailed)
   let failure: unknown = null
   try {
     await task.printInit()

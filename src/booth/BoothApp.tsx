@@ -5,7 +5,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { boothReducer, initialBooth, type Screen } from './flow'
 import { labelKey } from './result'
 import { createPrinter, type PrintResult } from './print/printer'
-import { createJobProgress, FIRST_PRINT_STAGE_MS, type StageMs } from './print/progress'
+import { createJobProgress, FIRST_PRINT_STAGE_MS, type StageMs, type StageProgress } from './print/progress'
 import { stampNumber, type DigitAtlas } from './print/number'
 import { bitmapToCanvas, canvasEncode, createNiimbotClient, loadBitmapFromUrl, loadDigitAtlas, transportAvailable } from './print/niimbot'
 import { createSwitchableClient, type Transport } from './print/transport'
@@ -108,18 +108,28 @@ export function BoothApp() {
     writeSerial(serial)
     const started = performance.now()
     setPrintProgress(0)
-    const jobProgress = createJobProgress(readStageMs(), () => performance.now())
+    // a device may hold times saved before a stage existed
+    const jobProgress = createJobProgress({ ...FIRST_PRINT_STAGE_MS, ...readStageMs() }, () => performance.now())
+    const progressTimer = setInterval(() => setPrintProgress(jobProgress.shareDone()), 100)
+    const stageFailures: string[] = []
+    const reportStage = (p: StageProgress) => {
+      if (p.failure) stageFailures.push(`${p.stage} failed: ${p.failure}`)
+      jobProgress.report(p)
+    }
     let result: PrintResult
     try {
-      result = await printer.printLabel(key, printEnabled, serial, (p) => setPrintProgress(jobProgress.report(p)))
+      result = await printer.printLabel(key, printEnabled, serial, reportStage)
     } catch (e) {
       result = { kind: 'error', reason: 'failed', message: e instanceof Error ? e.message : String(e) }
+    } finally {
+      clearInterval(progressTimer)
     }
     const measuredStageMs = jobProgress.stageMs()
     if (result.kind === 'printed' && measuredStageMs) writeStageMs(measuredStageMs)
     const ms = Math.round(performance.now() - started)
     if ('bitmap' in result && result.bitmap) setLastBitmap(result.bitmap)
-    const entry: LogEntry = { at: new Date().toLocaleTimeString('ko-KR'), key, serial, kind: result.kind, ms, detail: result.kind === 'error' ? `${result.reason}${result.message ? ` · ${result.message}` : ''}` : '' }
+    const resultDetail = result.kind === 'error' ? `${result.reason}${result.message ? ` · ${result.message}` : ''}` : ''
+    const entry: LogEntry = { at: new Date().toLocaleTimeString('ko-KR'), key, serial, kind: result.kind, ms, detail: [resultDetail, ...stageFailures].filter(Boolean).join(' · ') }
     const next = [entry, ...log].slice(0, 20)
     setLog(next)
     writeLog(next)
