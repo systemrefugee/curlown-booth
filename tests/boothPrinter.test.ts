@@ -47,6 +47,13 @@ test('enabled and connected: one print with the screenshot options', async () =>
   assert.deepEqual(calls[0][1], PRINT)
 })
 
+test('progress from the client reaches the caller', async () => {
+  const client: PrintClient = { isConnected: () => true, connect: async () => {}, print: async (_e, _o, onProgress) => onProgress?.({ stage: 'send', fraction: 0.5 }) }
+  const seen: unknown[] = []
+  await setup(client).printer.printLabel('W13-L', true, undefined, (p) => seen.push(p))
+  assert.deepEqual(seen, [{ stage: 'send', fraction: 0.5 }])
+})
+
 test('printLabel returns not-connected', async () => {
   const { client, calls } = fakeClient({ connected: false })
   const r = await setup(client).printer.printLabel('W13-L', true)

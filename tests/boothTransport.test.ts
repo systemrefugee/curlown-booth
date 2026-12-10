@@ -10,7 +10,7 @@ function fake(name: Transport, log: string[]): TransportClient {
     isConnected: () => connected,
     connect: async () => { log.push(`${name}:connect`); connected = true },
     disconnect: async () => { log.push(`${name}:disconnect`); connected = false },
-    print: async () => { log.push(`${name}:print`) },
+    print: async (_e, _o, onProgress) => { log.push(`${name}:print`); onProgress?.({ stage: 'paper', fraction: 1 }) },
     abort: async () => { log.push(`${name}:abort`); connected = false },
     reconnect: async () => { log.push(`${name}:reconnect`); return connected },
   }
@@ -32,8 +32,10 @@ test('connects and prints through the chosen transport only', async () => {
   const { client, log, made } = setup('bluetooth')
   assert.equal(client.transport(), 'bluetooth')
   await client.connect()
-  await client.print(new Uint8Array(), PRINT)
+  const progress: unknown[] = []
+  await client.print(new Uint8Array(), PRINT, (p) => progress.push(p))
   assert.deepEqual(log, ['bluetooth:connect', 'bluetooth:print'])
+  assert.deepEqual(progress, [{ stage: 'paper', fraction: 1 }])
   assert.deepEqual(made, ['bluetooth'], 'the other transport is never created')
   assert.equal(client.isConnected(), true)
 })

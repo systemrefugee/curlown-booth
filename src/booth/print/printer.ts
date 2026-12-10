@@ -4,12 +4,13 @@
 
 import { labelUrl } from '../result.ts'
 import { prepare, type Bitmap } from './bitmap.ts'
+import type { StageProgress } from './progress.ts'
 import { ACTIVE_PROFILE, PRINT, PRINT_TIMEOUT_MS, PROFILES } from './settings.ts'
 
 export interface PrintClient {
   isConnected(): boolean
   connect(): Promise<void>
-  print(encoded: unknown, opts: typeof PRINT): Promise<void>
+  print(encoded: unknown, opts: typeof PRINT, onProgress?: (p: StageProgress) => void): Promise<void>
   /** Abandon the running job (close the port) so its pending sends fail and it settles. */
   abort?(): void | Promise<void>
   /** Reconnect without a user gesture when the browser remembers the printer; true when connected. */
@@ -40,7 +41,7 @@ export function createPrinter(deps: PrinterDeps) {
   let connecting: Promise<void> | null = null
   const timeoutMs = deps.timeoutMs ?? PRINT_TIMEOUT_MS
 
-  async function printLabel(key: string, enabled: boolean, serial?: number): Promise<PrintResult> {
+  async function printLabel(key: string, enabled: boolean, serial?: number, onProgress?: (p: StageProgress) => void): Promise<PrintResult> {
     if (busy || inflight) return { kind: 'busy' }
     busy = true
     try {
@@ -56,7 +57,7 @@ export function createPrinter(deps: PrinterDeps) {
       if (!deps.client.isConnected() && deps.client.reconnect) await deps.client.reconnect().catch(() => false)
       if (!deps.client.isConnected()) return { kind: 'error', reason: 'not-connected', bitmap }
 
-      const job = Promise.resolve().then(() => deps.client.print(deps.encode(bitmap), PRINT))
+      const job = Promise.resolve().then(() => deps.client.print(deps.encode(bitmap), PRINT, onProgress))
       const settled = job.then(() => {}, () => {})
       let timer: ReturnType<typeof setTimeout> | undefined
       const timeout = new Promise<typeof TIMEOUT>((r) => { timer = setTimeout(() => r(TIMEOUT), timeoutMs) })

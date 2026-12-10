@@ -5,6 +5,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { boothReducer, initialBooth, type Screen } from './flow'
 import { labelKey } from './result'
 import { createPrinter, type PrintResult } from './print/printer'
+import { createJobProgress, FIRST_PRINT_STAGE_MS, type StageMs } from './print/progress'
 import { stampNumber, type DigitAtlas } from './print/number'
 import { bitmapToCanvas, canvasEncode, createNiimbotClient, loadBitmapFromUrl, loadDigitAtlas, transportAvailable } from './print/niimbot'
 import { createSwitchableClient, type Transport } from './print/transport'
@@ -28,6 +29,7 @@ const [readTransport, writeTransport] = store<Transport>('booth.transport', 'usb
 // the fallback is public/booth.webmanifest's orientation: keep the two equal
 const [readOrientation, writeOrientation] = store<Orientation>('booth.orientation', 'portrait')
 const [readPrintEnabled, writePrintEnabled] = store('booth.printEnabled', false)
+const [readStageMs, writeStageMs] = store<StageMs>('booth.printStageMs', FIRST_PRINT_STAGE_MS)
 
 // USB (Web Serial) or Bluetooth (Web Bluetooth), chosen in the staff panel and remembered on this device
 const niimbot = createSwitchableClient(
@@ -64,6 +66,7 @@ export function BoothApp() {
   const [printEnabled, setPrintEnabled] = useState(readPrintEnabled)
   const [log, setLog] = useState<LogEntry[]>(readLog)
   const [lastBitmap, setLastBitmap] = useState<Bitmap | null>(null)
+  const [printProgress, setPrintProgress] = useState(0)
   const [orientation, setOrientation] = useState<Orientation>(readOrientation)
   const [orientationApplied, setOrientationApplied] = useState(true)
   // [처음으로] asks first, as on the iPad (its Popup); the 2-minute timeout never asks
@@ -104,12 +107,16 @@ export function BoothApp() {
     const serial = readSerial() + 1
     writeSerial(serial)
     const started = performance.now()
+    setPrintProgress(0)
+    const jobProgress = createJobProgress(readStageMs(), () => performance.now())
     let result: PrintResult
     try {
-      result = await printer.printLabel(key, printEnabled, serial)
+      result = await printer.printLabel(key, printEnabled, serial, (p) => setPrintProgress(jobProgress.report(p)))
     } catch (e) {
       result = { kind: 'error', reason: 'failed', message: e instanceof Error ? e.message : String(e) }
     }
+    const measuredStageMs = jobProgress.stageMs()
+    if (result.kind === 'printed' && measuredStageMs) writeStageMs(measuredStageMs)
     const ms = Math.round(performance.now() - started)
     if ('bitmap' in result && result.bitmap) setLastBitmap(result.bitmap)
     const entry: LogEntry = { at: new Date().toLocaleTimeString('ko-KR'), key, serial, kind: result.kind, ms, detail: result.kind === 'error' ? `${result.reason}${result.message ? ` · ${result.message}` : ''}` : '' }
@@ -145,7 +152,7 @@ export function BoothApp() {
           )}
           {(s === 'result' || s === 'printing') && key && (
             <>
-              <Result labelKey={key} printing={s === 'printing'} failed={failed} onPrint={print} onStaff={openStaff} />
+              <Result labelKey={key} printing={s === 'printing'} progress={printProgress} failed={failed} onPrint={print} onStaff={openStaff} />
               <BottomBar
                 onBack={s === 'result' ? () => { setFrom('back'); dispatch({ type: 'BACK', now: now() }) } : undefined}
                 onHome={s === 'result' ? () => setHomeAsk(true) : undefined}

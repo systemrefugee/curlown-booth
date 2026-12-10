@@ -50,10 +50,10 @@ export function createSwitchableClient(
       if (!c) throw unsupported()
       await c.connect()
     },
-    async print(encoded, o) {
+    async print(encoded, o, onProgress) {
       const c = client()
       if (!c) throw unsupported()
-      await c.print(encoded, o)
+      await c.print(encoded, o, onProgress)
     },
     async abort() {
       await client()?.abort?.()

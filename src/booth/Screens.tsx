@@ -295,9 +295,10 @@ function LabelHead({ onStaff }: { onStaff(): void }) {
 /**
  * The result as the iPad's label screen shows it (MY C-TYPE IS…, the three words, the silhouette, the code, the
  * sentence, the curl's own strand drawn by the pen), then [출력하기 ›]. While it prints the button gives way to the
- * message and the strand draws again; if the slip could not print, a lavender box asks the visitor to remember the code.
+ * message and the print's progress (`progress`, 0–1), and the strand draws again; if the slip could not print, a
+ * lavender box asks the visitor to remember the code.
  */
-export function Result({ labelKey, printing, failed, onPrint, onStaff }: { labelKey: LabelKey; printing: boolean; failed: boolean; onPrint(): void; onStaff(): void }) {
+export function Result({ labelKey, printing, progress, failed, onPrint, onStaff }: { labelKey: LabelKey; printing: boolean; progress: number; failed: boolean; onPrint(): void; onStaff(): void }) {
   const d = describe(labelKey)
   const { curl } = parseKey(labelKey)
   return (
@@ -330,7 +331,24 @@ export function Result({ labelKey, printing, failed, onPrint, onStaff }: { label
         {printing ? (
           <div className="flex min-h-button-h flex-col items-center justify-center" aria-live="polite" data-testid="printing">
             <p className="text-heading font-semibold leading-none">결과지가 나오고 있어요</p>
-            <p className="mt-[18px] text-sub font-medium leading-none">잠시만 기다려 주세요</p>
+            <p className="mt-[18px] text-sub font-medium leading-[1.5] break-keep">대략 7초 정도 필요해요. 잠시만 기다려 주세요</p>
+            <p className="text-sub font-medium leading-[1.5] break-keep">결과지가 나오면 오른쪽 끝을 잡고 아래로 약하게 뜯어 주세요</p>
+            <div
+              role="progressbar"
+              aria-label="출력 진행"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress * 100)}
+              className="mt-object w-[480px] max-w-full"
+              data-testid="print-progress"
+            >
+              <Squircle className="h-[12px] w-full bg-lavender">
+                <Squircle
+                  className="h-full bg-burgundy transition-[width] duration-200 ease-linear motion-reduce:transition-none"
+                  style={{ width: `${progress * 100}%` }}
+                />
+              </Squircle>
+            </div>
           </div>
         ) : (
           <Button kind="primary" forward onPress={onPrint} data-testid="print">
@@ -347,7 +365,7 @@ export function Result({ labelKey, printing, failed, onPrint, onStaff }: { label
 const STAMPS = ['BALANCE', 'POROSITY', 'HEALTH'] as const
 
 /**
- * The slip is out: tear it off (the sticker under the slit says so), then stamp its three empty circles at the stamp
+ * The slip is out: tear it off, then stamp its three empty circles at the stamp
  * board (03). The circles are the label's own, dotted, under their names as on the iPad's label screen; the line under
  * them is the stamp board sticker's. In the dry run (staff), the bitmap that would have printed sits underneath.
  */
@@ -355,7 +373,7 @@ export function Done({ preview }: { preview?: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center pt-[120px] text-center" style={{ paddingInline: SIDE }} data-testid="screen-done">
       <h1 className="text-display font-semibold leading-[1.3]">결과지가 나왔어요</h1>
-      <p className="mt-[18px] text-heading leading-[1.5]">아래로 살짝 당겨 뜯어 주세요</p>
+      <p className="mt-[18px] text-heading leading-[1.5] break-keep">오른쪽 끝을 잡고 아래로 약하게 뜯어 주세요</p>
       <div className="mt-section flex w-full justify-around" data-testid="done-stamps">
         {STAMPS.map((t) => (
           <div key={t} className="flex flex-col items-center gap-3">
