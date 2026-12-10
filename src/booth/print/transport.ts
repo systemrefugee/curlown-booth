@@ -9,6 +9,8 @@ export const TRANSPORT_LABEL: Record<Transport, string> = { usb: 'USB', bluetoot
 
 export interface TransportClient extends PrintClient {
   disconnect?(): Promise<void>
+  /** The loaded roll's label type from its RFID tag; undefined when none was read. */
+  rollLabelType(): number | undefined
 }
 
 export interface SwitchableClient extends PrintClient {
@@ -17,6 +19,7 @@ export interface SwitchableClient extends PrintClient {
   setTransport(t: Transport): Promise<void>
   /** Whether this browser offers the transport at all (e.g. Bluetooth needs Web Bluetooth). */
   available(t: Transport): boolean
+  rollLabelType(): number | undefined
 }
 
 export function createSwitchableClient(
@@ -45,6 +48,7 @@ export function createSwitchableClient(
       opts.remember?.(t)
     },
     isConnected: () => client()?.isConnected() ?? false,
+    rollLabelType: () => client()?.rollLabelType(),
     async connect() {
       const c = client()
       if (!c) throw unsupported()

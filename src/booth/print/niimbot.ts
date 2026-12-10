@@ -19,7 +19,7 @@ import {
 import type { Bitmap } from './bitmap.ts'
 import type { DigitAtlas } from './number.ts'
 import type { StageProgress } from './progress.ts'
-import type { PRINT } from './settings.ts'
+import { labelTypeInUse, type PRINT } from './settings.ts'
 import { runPrintTask, type TaskLike } from './sequence.ts'
 import type { Transport, TransportClient } from './transport.ts'
 
@@ -29,12 +29,17 @@ export function transportAvailable(t: Transport): boolean {
   return t === 'usb' ? 'serial' in navigator : 'bluetooth' in navigator
 }
 
+function rollLabelType(client: NiimbotAbstractClient): LabelType | undefined {
+  const type = client.getRfidInfo().labelRfidInfo?.consumablesType
+  return type === LabelType.Invalid ? undefined : type
+}
+
 async function printWith(client: NiimbotAbstractClient, encoded: unknown, o: typeof PRINT, onProgress?: (p: StageProgress) => void) {
   const task = client.protocol.newPrintTask(o.printTask as PrintTaskName, {
     totalPages: o.totalPages,
     density: o.density,
     speed: o.speed,
-    labelType: o.labelType as LabelType,
+    labelType: labelTypeInUse(rollLabelType(client), o.labelType).labelType as LabelType,
     pageColor: PageColorType.SingleColor,
     statusPollIntervalMs: 100,
     statusTimeoutMs: 8000,
@@ -75,6 +80,7 @@ function usbClient(): TransportClient {
     },
     disconnect: () => client.disconnect().catch(() => {}),
     print: (encoded, o, onProgress) => printWith(client, encoded, o, onProgress),
+    rollLabelType: () => rollLabelType(client),
   }
 }
 
@@ -109,6 +115,7 @@ function bluetoothClient(): TransportClient {
     },
     disconnect: () => client.disconnect().catch(() => {}),
     print: (encoded, o, onProgress) => printWith(client, encoded, o, onProgress),
+    rollLabelType: () => rollLabelType(client),
   }
 }
 

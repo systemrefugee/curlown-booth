@@ -1,4 +1,4 @@
-// The designer's working NiimBlue settings (screenshots, 2026-11-18), reproduced exactly.
+// The designer's working NiimBlue settings (screenshots, 2026-11-18), except where noted.
 // See exhibition/print-prototype-plan.md §2.
 
 export interface LabelProfile {
@@ -22,7 +22,7 @@ export const PRINT = {
   printTask: 'D110M_V4',
   density: 3,
   speed: 0, // "Low (higher quality)"
-  labelType: 2, // LabelType.Black
+  labelType: 2, // LabelType.Black; the roll's RFID type overrides it (labelTypeInUse)
   totalPages: 1,
   threshold: 110,
   direction: 'top',
@@ -36,3 +36,7 @@ export const PRINT_TIMEOUT_MS = 20000
  * Luminance below this is ink: lower = lighter, thinner strokes.
  */
 export const LABEL_THRESHOLD = 110
+
+export function labelTypeInUse(rollLabelType: number | undefined, fallback: number): { labelType: number; fromRoll: boolean } {
+  return rollLabelType === undefined ? { labelType: fallback, fromRoll: false } : { labelType: rollLabelType, fromRoll: true }
+}

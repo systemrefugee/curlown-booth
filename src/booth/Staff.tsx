@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Bitmap } from './print/bitmap'
-import { PRINT, PROFILES, ACTIVE_PROFILE } from './print/settings'
+import { PRINT, PROFILES, ACTIVE_PROFILE, labelTypeInUse } from './print/settings'
 import { TRANSPORT_LABEL, type Transport } from './print/transport'
 import { ORIENTATION_LABEL, ORIENTATIONS, type Orientation } from './orientation'
 import { Chip } from '../ipad/screens/Chip.tsx'
@@ -11,7 +11,7 @@ export interface LogEntry { at: string; key: string; serial: number; kind: strin
 
 interface Props {
   printer: { connect(): Promise<void>; isConnected(): boolean }
-  connection: { transport(): Transport; setTransport(t: Transport): Promise<void>; available(t: Transport): boolean }
+  connection: { transport(): Transport; setTransport(t: Transport): Promise<void>; available(t: Transport): boolean; rollLabelType(): number | undefined }
   printEnabled: boolean
   onPrintEnabled(v: boolean): void
   orientation: Orientation
@@ -28,10 +28,14 @@ export function Staff({ printer, connection, printEnabled, onPrintEnabled, orien
   const [connecting, setConnecting] = useState(false)
   const [transport, setTransport] = useState<Transport>(connection.transport())
   const [error, setError] = useState('')
+  const [rollLabelType, setRollLabelType] = useState(connection.rollLabelType())
   useEffect(() => {
-    const id = setInterval(() => setConnected(printer.isConnected()), 1000)
+    const id = setInterval(() => {
+      setConnected(printer.isConnected())
+      setRollLabelType(connection.rollLabelType())
+    }, 1000)
     return () => clearInterval(id)
-  }, [printer])
+  }, [printer, connection])
 
   async function connect() {
     setError('')
@@ -59,6 +63,8 @@ export function Staff({ printer, connection, printEnabled, onPrintEnabled, orien
   }
 
   const p = PROFILES[ACTIVE_PROFILE]
+  const { labelType, fromRoll } = labelTypeInUse(rollLabelType, PRINT.labelType)
+  const labelTypeShown = `${labelType} (${fromRoll ? 'from the roll' : 'roll tag not read'})`
   // The iPad's staff look (screens/StaffLayer.tsx, Chip without a pair): a lemon card over a translucent burgundy, its
   // choices periwinkle and burgundy when picked; × closes, as the iPad's pickers do.
   return (
@@ -118,7 +124,7 @@ export function Staff({ printer, connection, printEnabled, onPrintEnabled, orien
             <span>출력 허용 {printEnabled ? '켜짐: 출력하기가 실제로 출력해요' : '꺼짐: 연습 모드'}</span>
           </button>
           <p className="text-caption">
-            {PRINT.printTask} · density {PRINT.density} · speed {PRINT.speed} · label type {PRINT.labelType} · threshold {PRINT.threshold} · {p.width}×{p.height} · offset {p.offset.x}/{p.offset.y} inner · {PRINT.direction}
+            {PRINT.printTask} · density {PRINT.density} · speed {PRINT.speed} · label type {labelTypeShown} · threshold {PRINT.threshold} · {p.width}×{p.height} · offset {p.offset.x}/{p.offset.y} inner · {PRINT.direction}
           </p>
         </section>
 

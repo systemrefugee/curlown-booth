@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Runs in Chrome on the MacBook at `http://localhost:8443/booth.html` (localhost is a secure context for Web Serial). Tablet comes later; nothing Mac-specific in the UI.
-- Print settings, verbatim from the designer's screenshots: canvas 632 × 1015 px, print direction `top`, threshold 110 on luminance `0.299R + 0.587G + 0.114B` (black if `< 110`) after flattening onto white, offset x −30 y −20 mode Inner (white canvas of the same size, image drawn at (−30, −20)), print task `D110M_V4`, density 3, speed 0, label type Black = 2, page color SingleColor, totalPages 1.
+- Print settings, verbatim from the designer's screenshots: canvas 632 × 1015 px, print direction `top`, threshold 110 on luminance `0.299R + 0.587G + 0.114B` (black if `< 110`) after flattening onto white, offset x −30 y −20 mode Inner (white canvas of the same size, image drawn at (−30, −20)), print task `D110M_V4`, density 3, speed 0, label type Black = 2 unless the roll's RFID tag gives one (`labelTypeInUse` in `src/booth/print/settings.ts`), page color SingleColor, totalPages 1.
 - **No printing until the designer says so.** `printEnabled` defaults to `false`; with it off, 출력하기 only produces the bitmap (dry run).
 - Label profile is data (one profile now, `54x86`); a later 50 mm continuous profile must be addable without code changes elsewhere.
 - Label keys: `${CurlKey}${1|2|3}${1|2|3}-${'L'|'S'}`, CurlKey `W | C | S | Q | N` where `Q` = unknown/growing (shown as `?`) and `N` = straight (shown as `?`, straight silhouette). 5 × 3 × 3 × 2 = **90** labels at `public/labels/<key>.png`.

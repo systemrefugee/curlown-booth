@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { prepare, shiftInner, threshold, type Bitmap } from '../src/booth/print/bitmap.ts'
-import { PRINT, PROFILES, ACTIVE_PROFILE, LABEL_THRESHOLD } from '../src/booth/print/settings.ts'
+import { PRINT, PROFILES, ACTIVE_PROFILE, LABEL_THRESHOLD, labelTypeInUse } from '../src/booth/print/settings.ts'
 
 /** One row of RGBA pixels. */
 function px(pixels: number[][]): Bitmap {
@@ -64,4 +64,9 @@ test('shiftInner drops pixels pushed out of the canvas', () => {
 test('prepare thresholds then applies the 54x86 inner offset', () => {
   const out = prepare(grid(632, 1015, [[30, 10]]), PROFILES['54x86'])
   assert.deepEqual(blackCells(out), [[0, 0]])
+})
+
+test("the roll's RFID label type wins over the designer's", () => {
+  assert.deepEqual(labelTypeInUse(1, PRINT.labelType), { labelType: 1, fromRoll: true })
+  assert.deepEqual(labelTypeInUse(undefined, PRINT.labelType), { labelType: 2, fromRoll: false })
 })

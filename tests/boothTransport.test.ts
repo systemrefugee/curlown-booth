@@ -13,6 +13,7 @@ function fake(name: Transport, log: string[]): TransportClient {
     print: async (_e, _o, onProgress) => { log.push(`${name}:print`); onProgress?.({ stage: 'paper', fraction: 1 }) },
     abort: async () => { log.push(`${name}:abort`); connected = false },
     reconnect: async () => { log.push(`${name}:reconnect`); return connected },
+    rollLabelType: () => (name === 'usb' ? 1 : undefined),
   }
 }
 
@@ -67,11 +68,19 @@ test('abort and reconnect go to the current transport', async () => {
   assert.deepEqual(log, ['bluetooth:reconnect', 'bluetooth:abort'])
 })
 
+test("the roll's label type comes from the current transport", async () => {
+  const { client } = setup('usb')
+  assert.equal(client.rollLabelType(), 1)
+  await client.setTransport('bluetooth')
+  assert.equal(client.rollLabelType(), undefined)
+})
+
 test('a browser without the transport gets a clear message instead of a crash', async () => {
   const { client, made } = setup('bluetooth', (t) => t === 'usb')
   assert.equal(client.available('bluetooth'), false)
   assert.equal(client.isConnected(), false)
   await assert.rejects(client.connect(), /이 브라우저는 블루투스 연결을 지원하지 않아요/)
   assert.equal(await client.reconnect?.(), false)
+  assert.equal(client.rollLabelType(), undefined)
   assert.deepEqual(made, [], 'nothing is created for an unsupported transport')
 })
