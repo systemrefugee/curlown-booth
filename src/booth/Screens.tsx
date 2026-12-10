@@ -332,7 +332,7 @@ export function Result({ labelKey, printing, progress, failed, onPrint, onStaff 
           <div className="flex min-h-button-h flex-col items-center justify-center" aria-live="polite" data-testid="printing">
             <p className="text-heading font-semibold leading-none">결과지가 나오고 있어요</p>
             <p className="mt-[18px] text-sub font-medium leading-[1.5] break-keep">대략 7초 정도 필요해요. 잠시만 기다려 주세요</p>
-            <p className="text-sub font-medium leading-[1.5] break-keep">결과지가 나오면 오른쪽 끝을 잡고 아래로 약하게 뜯어 주세요</p>
+            <p className="text-sub font-medium leading-[1.5] break-keep">결과지가 나오면 아래 프린터에서 뜯어서 가져가세요</p>
             <div
               role="progressbar"
               aria-label="출력 진행"
@@ -373,7 +373,7 @@ export function Done({ preview }: { preview?: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center pt-[120px] text-center" style={{ paddingInline: SIDE }} data-testid="screen-done">
       <h1 className="text-display font-semibold leading-[1.3]">결과지가 나왔어요</h1>
-      <p className="mt-[18px] text-heading leading-[1.5] break-keep">오른쪽 끝을 잡고 아래로 약하게 뜯어 주세요</p>
+      <p className="mt-[18px] text-heading leading-[1.5] break-keep">아래 프린터에서 결과지를 뜯어서 가져가세요</p>
       <div className="mt-section flex w-full justify-around" data-testid="done-stamps">
         {STAMPS.map((t) => (
           <div key={t} className="flex flex-col items-center gap-3">
